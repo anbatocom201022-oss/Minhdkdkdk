@@ -19,27 +19,37 @@ let drag=null;
 function init(){
   scene=new THREE.Scene();
   const w=innerWidth,h=innerHeight;
-  camera=new THREE.PerspectiveCamera(42,w/h,0.1,200);
-  camera.position.set(4.1,4.0,5.3);camera.lookAt(0,0,0);
+  camera=new THREE.PerspectiveCamera(45,w/h,0.1,200); // Đổi FOV thành 45 cho rộng hơn
+  
+  // Tự động căn chỉnh khoảng cách Camera: Điện thoại lùi ra xa, máy tính để gần
+  const dist = w < h ? 10.5 : 7.5;
+  camera.position.set(4.1,4.0,5.3).normalize().multiplyScalar(dist);
+  camera.lookAt(0,0,0);
+
   renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  renderer.setSize(w,h,false);
+  renderer.setSize(w,h); // Bỏ chữ false ở đây để canvas tự khớp CSS
+
   scene.add(new THREE.AmbientLight(0xffffff,1.15));
   const k=new THREE.DirectionalLight(0xffffff,2.1);k.position.set(6,10,8);scene.add(k);
   const f=new THREE.DirectionalLight(0x9fc0ff,0.85);f.position.set(-9,-3,-7);scene.add(f);
   const r=new THREE.DirectionalLight(0xffffff,0.7);r.position.set(-7,6,-9);scene.add(r);
+  
   cubeGroup=new THREE.Group();scene.add(cubeGroup);
   initAssets();buildCube();
+  
   raycaster=new THREE.Raycaster();
   canvas.addEventListener('pointerdown',onPointerDown);
   addEventListener('pointermove',onPointerMove);
   addEventListener('pointerup',onPointerUp);
   addEventListener('pointercancel',onPointerUp);
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  
   controls=new OrbitControls(camera,canvas);
   controls.enableDamping=true;controls.dampingFactor=0.075;
-  controls.enablePan=false;controls.minDistance=6.2;controls.maxDistance=16;
+  controls.enablePan=false;controls.minDistance=6.2;controls.maxDistance=20; // Tăng maxDistance để vuốt ra xa được
   controls.rotateSpeed=0.85;controls.zoomSpeed=0.8;
+  
   addEventListener('resize',onResize);
   scrambleBtn.onclick=()=>{if(!animating&&!queue.length)scramble();};
   resetBtn.onclick=requestReset;
@@ -262,14 +272,14 @@ function onPointerMove(e){
 }
 
 function onPointerUp(e){
-  if(drag&&e.pointerId===drag.id){drag=null;if(controls)controls.enabled=true;}
+  if(drag&&e.pointerId===drag.id){drag=null;if(controls)controls.enable=true;}
 }
 
 function animate(){requestAnimationFrame(animate);if(controls)controls.update();renderer.render(scene,camera);}
 function onResize(){
   const w=innerWidth,h=innerHeight;
   camera.aspect=w/h;camera.updateProjectionMatrix();
-  renderer.setSize(w,h,false);
+  renderer.setSize(w,h); // Đã sửa ở đây
 }
 
 init();
